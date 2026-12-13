@@ -21,7 +21,7 @@ BITS 32
 		dd      0x0F33			; a_data
 		db      0			; a_bss = 0x2AB34000
 _start:		inc     eax			;   "
-		mov     bl, 42			;   "  / a_syms
+		mov     bl, 42			;   "
 		int     0x80			; a_syms = 0xFFFF80CD
 		dw      0xFFFF			;   "
 		dw      _start			; a_entry (high half, a_trsize, a_drsize = EOF zeros)
