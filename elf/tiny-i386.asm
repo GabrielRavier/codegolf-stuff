@@ -1,4 +1,5 @@
 ;; Brian Raiter's 45-byte original valid 32-bit ELF
+;; Appears to be the smallest possible; e_phnum != 0 seems a necessity
 
 ;; tiny.asm: Copyright (C) 1999 Brian Raiter <breadbox@muppetlabs.com>
 ;; Licensed under the terms of the GNU General Public License, either
