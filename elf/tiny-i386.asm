@@ -1,4 +1,4 @@
-;; Brian Raiter's 35-byte original valid 32-bit ELF
+;; Brian Raiter's 45-byte original valid 32-bit ELF
 
 ;; tiny.asm: Copyright (C) 1999 Brian Raiter <breadbox@muppetlabs.com>
 ;; Licensed under the terms of the GNU General Public License, either
