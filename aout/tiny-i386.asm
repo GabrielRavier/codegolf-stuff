@@ -14,6 +14,14 @@
 
 BITS 32
 
+;; code lives in a_bss/a_syms, same idea as raiter's
+;; file ends mid-a_entry, and the kernel's zero-padded read buffer supplies
+;; the high half plus a_trsize/a_drsize
+;; a_text + a_data + a_syms = 0x7000 + 0x0F33 + 0xFFFF80CD = 0x100000000,
+;; which wraps to exactly 0 in 32 bits,
+;; thus passing the "is the file big enough" check at 22 bytes,
+;; with int 0x80 doubling as half of the addend
+
 		org     0x1000
 
 		dd      0x006400CC		; a_info (QMAGIC, M_386)
