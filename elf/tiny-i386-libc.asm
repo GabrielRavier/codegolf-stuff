@@ -1,5 +1,7 @@
-;; Brian Raiter's original 297-byte ELF that exits through libc
+;; 148-byte i386 ELF that exits through libc
+;; Completely vibe-coded by Claude Opus 5.5 (first shot)
 
+;; Derived from Brian Raiter's 297-byte original, copyright below:
 ;; tiny.asm: Copyright (C) 2002 Brian Raiter <breadbox@muppetlabs.com>
 ;; Licensed under the terms of the GNU General Public License, either
 ;; version 2 or (at your option) any later version.
@@ -7,162 +9,54 @@
 ;; To build:
 ;;	nasm -f bin -o tiny-i386-libc tiny-i386-libc.asm && chmod +x tiny-i386-libc
 
+;; Three structures stacked:
+;;   ELF header       @0
+;;   program headers  @44  (PT_INTERP @44 since e_phnum=3=PT_INTERP, PT_LOAD @76, PT_DYNAMIC @108)
+;;   dynamic table    @4   (every 8 bytes from 4 is a d_tag/d_val pair)
+;; Tags marked "junk" are values glibc doesn't recognise, so it skips them.
+;; Needs: no PT_GNU_STACK -> ia32 READ_IMPLIES_EXEC makes the RW segment executable,
+;;        and ld.so jumping to the entry with its address in edi.
+
 BITS 32
-
-%define ET_EXEC		 2
-%define EM_386		 3
-%define EV_CURRENT	 1
-
-%define PT_LOAD		 1
-%define PT_DYNAMIC	 2
-%define PT_INTERP	 3
-
-%define PF_X		 1
-%define PF_W		 2
-%define PF_R		 4
-
-%define STT_OBJECT	 1
-%define STT_FUNC	 2
-
-%define STB_GLOBAL	 1
-
-%define R_386_32	 1
-
-%define DT_NULL		 0
-%define DT_NEEDED	 1
-%define DT_HASH		 4
-%define DT_STRTAB	 5
-%define DT_SYMTAB	 6
-%define DT_STRSZ	10
-%define DT_SYMENT	11
-%define DT_REL		17
-%define DT_RELSZ	18
-%define DT_RELENT	19
-
-%define R_INFO(s, r)	(((s) << 8) | (r))
-
-shdrsize equ 0x28
-
-		org	0x15FF0000
-
-ehdr:							; Elf32_Ehdr
-		db	0x7F, "ELF", 1, 1, 1, 0		;   e_ident
-	times 8 db	0
-		dw	ET_EXEC				;   e_type
-		dw	EM_386				;   e_machine
-		dd	EV_CURRENT			;   e_version
-		dd	_start				;   e_entry
-		dd	phdr - $$			;   e_phoff
-		dd	0				;   e_shoff
-		dd	0				;   e_flags
-		dw	ehdrsize			;   e_ehsize
-		dw	phdrsize			;   e_phentsize
-		dw	3				;   e_phnum
-		dw	shdrsize			;   e_shentsize
-		dw	0				;   e_shnum
-		dw	0				;   e_shstrndx
-ehdrsize equ $ - ehdr
-
-;; The relocation table
-
-reltab:							; Elf32_Rel
-		dd	exit_ptr			;   r_offset
-		dd	R_INFO(exit_sym, R_386_32)	;   r_info
-relentsize equ $ - reltab
-reltabsize equ $ - reltab
-
-;; The interpreter segment
-
-interp:		db	'/lib/ld-linux.so.2'
-
-interpsize equ $ - interp + 1
-
-;; The string table
-
-strtab:
-		db	0
-libc_name equ $ - strtab
-		db	'libc.so.6', 0
-exit_name equ $ - strtab
-		db	'_exit', 0
-strtabsize equ $ - strtab
-
-align 4
-
-;; The program segment header table, hash table, symbol table, and
-;; dynamic section.
-
-phdr:							; Elf32_Phdr
-		dd	PT_LOAD				;   p_type
-		dd	0				;   p_offset
-		dw	0				;   p_vaddr
-part2:		call	[exit_ptr]			;   p_paddr
-		dd	filesize			;   p_filesz
-		dd	memsize				;   p_memsz
-		dd	PF_R | PF_W | PF_X		;   p_flags
-		dd	0x1000				;   p_align
-phdrsize equ $ - phdr
-		dd	PT_DYNAMIC			;   p_type
-		dd	dyntab - $$			;   p_offset
-		dd	dyntab				;   p_vaddr
-_start:		push	byte 42				;   p_paddr
-		jmp	short part2
-		dd	dyntabsize			;   p_filesz
-		dd	dyntabsize			;   p_memsz
-		dd	PF_R | PF_W			;   p_flags
-		dd	4				;   p_align
-
-		dd	PT_INTERP			;   p_type
-		dd	interp - $$			;   p_offset
-		dd	interp				;   p_vaddr
-		dd	0				;   p_paddr
-		dd	interpsize			;   p_filesz
-		dd	interpsize			;   p_memsz
-		dd	PF_R				;   p_flags
-							;   p_align = 1
-
-hashtab:
-		dd	1				; no. of buckets
-		dd	2				; no. of symbols
-		dd	exit_sym			; the bucket
-							; two links: 0, 0
-
-symtab:							; Elf32_Sym
-		dd	0				;   st_name
-		dd	0				;   st_value
-		dd	0				;   st_size
-		db	0				;   st_info
-		db	0				;   st_other
-		dw	0				;   st_shndx
-symentsize equ $ - symtab
-exit_sym equ 1
-		dd	exit_name			;   st_name
-		dd	0				;   st_value
-		dd	0				;   st_size
-							;   st_info = 18
-							;   st_other = 0
-							;   st_shndx = 0
-
-;; The dynamic section
-
-dyntab:
-		dd	DT_RELSZ,  reltabsize
-		dd	DT_RELENT, relentsize
-		dd	DT_REL,	   reltab
-		dd	DT_STRSZ,  strtabsize
-		dd	DT_STRTAB, strtab
-		dd	DT_SYMENT, symentsize
-		dd	DT_SYMTAB, symtab
-		dd	DT_HASH,   hashtab
-		dd	DT_NEEDED
-		db	libc_name
-
-dyntabsize equ $ - dyntab + 11
-
-exit_ptr equ $ + 11
-_end equ $ + 15
-
-;; End of the file image.
-
-filesize equ $ - $$
-memsize equ _end - $$
+%define B	0x30000
+		org	B
+ 
+		db	0x7F, "ELF"		; e_ident
+		dd	0x11			; @4   DT_REL
+		dd	reloc			; @8   -> reloc @32
+part2:		db	0xFF, 0x57, 0x28, 0	; @12  call [edi+0x28]           (dyn: junk tag)
+		dw	2, 3			; @16  e_type e_machine
+		dd	5			; @20  e_version / DT_STRTAB
+		dd	_start			; @24  e_entry   / strtab base = entry (B+112)
+		dd	44			; @28  e_phoff                   (dyn: junk tag 44)
+reloc:		dd	exit_ptr		; @32  e_shoff / Elf32_Rel.r_offset (bss slot)
+		dd	0x101			; @36  e_flags / r_info: sym 1, R_386_32 (dyn: junk tag)
+		dw	0			; @40  e_ehsize
+		dw	32			; @42  e_phentsize
+						; ---- PT_INTERP
+		dd	3			; @44  e_phnum=3 / p_type      / DT_PLTGOT (harmless)
+		dd	interp - $$		; @48  p_offset
+		dd	interp			; @52  p_vaddr                 (dyn: junk tag)
+sym:		dd	exitstr - _start	; @56  p_paddr / Elf32_Sym.st_name (sym 1; symtab = B+40)
+		dd	19			; @60  p_filesz / DT_RELENT    / st_value
+		dd	8			; @64  p_memsz  / relent = 8   / st_size
+		dd	0x12			; @68  p_flags  / DT_RELSZ     / st_info = GLOBAL FUNC
+		dd	1			; @72  p_align  / relsz = 1
+						; ---- PT_LOAD
+		dd	1			; @76  p_type   / DT_NEEDED
+		dd	libc - _start		; @80  p_offset = 27 / needed: strtab+27 = "libc.so.6"
+		dd	B + 27			; @84  p_vaddr                 (dyn: junk tag)
+exitstr:	db	'exit'			; @88  p_paddr
+		dd	0x100			; @92  p_filesz (low byte = NUL of "exit") (dyn: junk tag)
+		dd	0x100			; @96  p_memsz
+		dd	6			; @100 p_flags = R|W / DT_SYMTAB
+		dd	sym - 16		; @104 p_align / symtab
+						; ---- PT_DYNAMIC
+		dd	2			; @108 p_type / DT_PLTRELSZ (harmless)
+_start:		push	byte 42			; @112 p_offset
+		jmp	short part2		; @114
+		dd	B + 4			; @116 p_vaddr -> dynamic table (dyn: junk tag)
+interp:		db	'/lib/ld-linux.so.2', 0	; @120 p_paddr..p_align       (dyn: junk tags)
+libc:		db	'libc.so.6'		; @139 NUL + DT_NULL come from bss
+ 
+exit_ptr	equ	B + 152
