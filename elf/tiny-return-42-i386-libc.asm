@@ -8,7 +8,7 @@
 ;; version 2 or (at your option) any later version.
 ;;
 ;; To build:
-;;	nasm -f bin -o tiny-i386-libc tiny-i386-libc.asm && chmod +x tiny-i386-libc
+;;	nasm -f bin -o tiny-return-42-i386-libc tiny-return-42-i386-libc.asm && chmod +x tiny-return-42-i386-libc
 
 ;; Five structures are stacked on top of each other:
 ;;   ELF header       @0

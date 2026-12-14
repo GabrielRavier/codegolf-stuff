@@ -6,7 +6,7 @@
 ;; version 2 or (at your option) any later version.
 ;;
 ;; To build:
-;;	nasm -f bin -o tiny-i386 tiny-i386.asm && chmod +x tiny-i386
+;;	nasm -f bin -o tiny-return-42-i386 tiny-return-42-i386.asm && chmod +x tiny-return-42-i386
 
 BITS 32
   
