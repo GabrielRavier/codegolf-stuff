@@ -1,4 +1,4 @@
-;; Valid 22-byte a.out binary
+;; Valid 22-byte a.out binary that exits with exit status 42
 ;; One-shot vibe-coded by Claude Opus 5.5, tested on Linux 4.19 under QEMU
 ;; Don't think we can get any smaller than that given a_entry can't be 0,
 ;; and the other magics inherently require bigger files

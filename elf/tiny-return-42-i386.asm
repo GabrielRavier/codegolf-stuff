@@ -1,4 +1,4 @@
-;; Brian Raiter's 45-byte original valid 32-bit ELF
+;; Brian Raiter's 45-byte original valid 32-bit ELF that exits with exit status 42
 ;; Appears to be the smallest possible; e_phnum != 0 seems a necessity
 
 ;; tiny.asm: Copyright (C) 1999 Brian Raiter <breadbox@muppetlabs.com>

@@ -1,4 +1,4 @@
-;; 132-byte i386 ELF that exits through libc
+;; 132-byte i386 ELF that exits with exit status 42 through libc
 ;; Completely vibe-coded by Claude Opus 5.5 (asked it to improve the 133-byte one)
 ;; Seems difficult to improve; Opus 5.5 tried three separate times and failed.
 
