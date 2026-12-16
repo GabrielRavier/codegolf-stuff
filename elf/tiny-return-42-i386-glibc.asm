@@ -1,4 +1,4 @@
-;; 132-byte i386 ELF that exits with exit status 42 through libc
+;; 132-byte i386 ELF that exits with exit status 42 through glibc
 ;; Completely vibe-coded by Claude Opus 5.5 (asked it to improve the 133-byte one)
 ;; Seems difficult to improve; Opus 5.5 tried three separate times and failed.
 
@@ -8,7 +8,7 @@
 ;; version 2 or (at your option) any later version.
 ;;
 ;; To build:
-;;	nasm -f bin -o tiny-return-42-i386-libc tiny-return-42-i386-libc.asm && chmod +x tiny-return-42-i386-libc
+;;	nasm -f bin -o tiny-return-42-i386-glibc tiny-return-42-i386-glibc.asm && chmod +x tiny-return-42-i386-glibc
 
 ;; Five structures are stacked on top of each other:
 ;;   ELF header       @0
